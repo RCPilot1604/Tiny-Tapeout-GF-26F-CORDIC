@@ -20,7 +20,6 @@ module tt_um_rcpilot1604_cordic (
     wire start_command;
     wire pipeline_done;
     wire busy;
-    reg result_ready;
 
     // The operand registers can be refilled as soon as a START consumes them.
     // Older vectors continue through their own pipeline registers.
@@ -49,13 +48,7 @@ module tt_um_rcpilot1604_cordic (
     always @(posedge clk) begin
         if (reset) begin
             loaded <= 3'b000;
-            result_ready <= 1'b0;
         end else begin
-            // Remember whether readback has been initialized. DONE itself
-            // follows the core valid bit on the cycle the result arrives.
-            if (pipeline_done)
-                result_ready <= 1'b1;
-
             if (launch) begin
                 loaded <= 3'b000;
             end else begin
@@ -78,9 +71,8 @@ module tt_um_rcpilot1604_cordic (
     );
 
     // During READ, ui_in[1:0] selects a byte of {Y[11:0], X[11:0]}.
-    // Read all three bytes before the next DONE replaces the result.
-    assign uo_out = (ena && (result_ready || pipeline_done) && (command == READ))
-                    ? result_byte : 8'b0;
+    // Read after DONE and finish all three bytes before the next result.
+    assign uo_out = (ena && (command == READ)) ? result_byte : 8'b0;
     assign uio_out = {2'b00, busy, pipeline_done, 4'b0000};
     assign uio_oe = 8'b0011_0000;
 

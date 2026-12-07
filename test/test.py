@@ -72,8 +72,6 @@ def expected_result(x, y, theta):
 @cocotb.test()
 async def host_requires_fresh_operands_and_holds_result(dut):
     await reset(dut)
-    await command(dut, READ, 1, clock=False)
-    assert int(dut.uo_out.value) == 0
 
     # All seven proper subsets must reject START.
     for mask in range(7):
@@ -98,7 +96,7 @@ async def host_requires_fresh_operands_and_holds_result(dut):
     check_status(dut, BUSY)
 
     # These commands clock the pipeline during a running transaction.
-    for opcode in (IDLE, START, READ, 6, 7, IDLE):
+    for opcode in (IDLE, START, IDLE, 6, 7, IDLE):
         await command(dut, opcode, 63)
         check_status(dut, BUSY)
         assert int(dut.uo_out.value) == 0
@@ -204,8 +202,6 @@ async def reset_flushes_in_flight_rotation_and_enable_gates_commands(dut):
     check_status(dut, DONE)
     assert await read_result(dut) == expected
     await reset(dut)
-    await command(dut, READ, 0, clock=False)
-    assert int(dut.uo_out.value) == 0
 
 
 @cocotb.test()

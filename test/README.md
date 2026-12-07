@@ -11,6 +11,7 @@ rising edges. `DONE` pulses for one cycle on each result, eight edges counting
 the accepted `START` edge as the first. `BUSY` indicates that a rotation is
 still in flight. Read all three bytes of the current result before the next
 `DONE` replaces it. The byte selectors need no clock edges.
+Ignore readback until the first `DONE` after reset.
 
 With `READ` asserted, use `ui_in[1:0]` to select a byte on `uo_out[7:0]`.
 
