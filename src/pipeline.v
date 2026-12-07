@@ -8,7 +8,8 @@ module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
     output [DATA_WIDTH-1:0] result_x,
     output [DATA_WIDTH-1:0] result_y,
     output [DATA_WIDTH-1:0] result_z,
-    output done
+    output done,
+    output busy
 );
     // Index zero is the input. Each iteration advances to a new register.
     wire signed [DATA_WIDTH-1:0] stage_x [0:STAGES];
@@ -85,6 +86,13 @@ module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
             assign stage_y[i+1] = y;
             assign stage_z[i+1] = z;
             assign stage_valid[i+1] = valid;
+        end
+
+        // A valid input is in flight after its first edge and before DONE.
+        if (STAGES > 1) begin : busy_stages
+            assign busy = |stage_valid[STAGES-1:1];
+        end else begin : single_stage
+            assign busy = 1'b0;
         end
     endgenerate
 

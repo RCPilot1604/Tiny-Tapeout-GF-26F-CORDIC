@@ -107,56 +107,50 @@ async def host_requires_fresh_operands_and_holds_result(dut):
     expected = expected_result(0, -64, 0)
     assert await read_result(dut, (3, 0, 2, 1)) == expected
 
-    # Keep the result readable past the core's one-cycle validity pulse.
+    # DONE falls on the next clock, and the result stays readable.
     for _ in range(2 * ITERATIONS):
         await command(dut, IDLE)
-        check_status(dut, DONE)
+        check_status(dut, 0)
     await command(dut, START)
-    check_status(dut, DONE)
+    check_status(dut, 0)
     assert await read_result(dut) == expected
 
     # A new transaction needs all three fresh operands.
     await command(dut, LOAD_X, -64)
     await command(dut, START)
-    check_status(dut, DONE)
+    check_status(dut, 0)
     await command(dut, LOAD_Y, 64)
     await command(dut, LOAD_ANGLE, -128)
     await command(dut, START)
     check_status(dut, BUSY)
-    await command(dut, READ, 0, clock=False)
-    assert int(dut.uo_out.value) == 0
+    assert await read_result(dut) == expected
     await finish(dut)
     assert await read_result(dut) == expected_result(-64, 64, -128)
 
 
 @cocotb.test()
-async def host_preloads_the_next_vector_while_busy(dut):
+async def host_streams_vectors_with_one_cycle_done_pulses(dut):
     await reset(dut)
-    first = (64, 11, 64)
-    second = (-41, -64, -128)
-    await load(dut, *first)
-    await command(dut, START)
-    check_status(dut, BUSY)
+    vectors = ((64, 11, 64), (-41, -64, -128), (0, 32, 127),
+               (-19, 64, 0), (3, -41, -1))
+    commands = (LOAD_X, LOAD_Y, LOAD_ANGLE, START)
+    writes = [(opcode, value) for vector in vectors
+              for opcode, value in zip(commands, (*vector, 0))]
+    pending = {}
+    last_result = None
 
-    for opcode, value in zip((LOAD_X, LOAD_Y, LOAD_ANGLE), second):
+    for edge, (opcode, value) in enumerate(writes + [(IDLE, 0)] * ITERATIONS):
+        if opcode == START:
+            vector = vectors[edge // len(commands)]
+            pending[edge + ITERATIONS - 1] = expected_result(*vector)
+        completed = pending.pop(edge, None)
+
         await command(dut, opcode, value)
-        check_status(dut, BUSY)
-
-    # An early START neither launches nor consumes the staged operands.
-    await command(dut, START)
-    check_status(dut, BUSY)
-    for _ in range(ITERATIONS - 6):
-        await command(dut, IDLE)
-        check_status(dut, BUSY)
-    await command(dut, IDLE)
-    check_status(dut, DONE)
-    assert await read_result(dut) == expected_result(*first)
-
-    # Readback uses no clocks. Launch on the very next rising edge.
-    await command(dut, START)
-    check_status(dut, BUSY)
-    await finish(dut)
-    assert await read_result(dut) == expected_result(*second)
+        check_status(dut, (BUSY if pending else 0) | (DONE if completed is not None else 0))
+        if completed is not None:
+            last_result = completed
+        if last_result is not None:
+            assert await read_result(dut) == last_result, f"readback at edge {edge}"
 
 
 @cocotb.test()
@@ -165,7 +159,9 @@ async def reset_flushes_in_flight_rotation_and_enable_gates_commands(dut):
     await load(dut, 64, -64, 127)
     await command(dut, START)
     check_status(dut, BUSY)
-    await command(dut, IDLE)
+    await load(dut, 0, 32, 64)
+    await command(dut, START)
+    check_status(dut, BUSY)
     dut.rst_n.value = 0
     await command(dut, IDLE, clock=False)
     check_status(dut, BUSY)

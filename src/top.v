@@ -19,16 +19,14 @@ module tt_um_rcpilot1604_cordic (
     wire [1:0] decoded_load;
     wire start_command;
     wire pipeline_done;
-    reg running;
+    wire busy;
     reg result_ready;
 
-    // Stage the next operands while the core works on the last START.
-    // Limit launches to one in-flight result for the single readback slot.
-    wire busy = running && !pipeline_done;
-    wire done = result_ready || pipeline_done;
+    // The operand registers can be refilled as soon as a START consumes them.
+    // Older vectors continue through their own pipeline registers.
     wire [1:0] operand_load = ena ? decoded_load : 2'b00;
     reg [2:0] loaded;
-    wire launch = ena && !busy && start_command && (&loaded);
+    wire launch = ena && start_command && (&loaded);
 
     controller command_decoder (
         .control_in(command), .parser_select(decoded_load), .start(start_command)
@@ -45,26 +43,21 @@ module tt_um_rcpilot1604_cordic (
         .clk(clk), .rst(reset), .start(launch),
         .input_x(x), .input_y(y), .input_z(z),
         .result_x(result_x), .result_y(result_y), .result_z(result_z),
-        .done(pipeline_done)
+        .done(pipeline_done), .busy(busy)
     );
 
     always @(posedge clk) begin
         if (reset) begin
             loaded <= 3'b000;
-            running <= 1'b0;
             result_ready <= 1'b0;
         end else begin
-            // The core's final stage holds its data. Preserve the one-cycle
-            // valid pulse as a sticky status for a host that polls slowly.
-            if (pipeline_done) begin
-                running <= 1'b0;
+            // Remember whether readback has been initialized. DONE itself
+            // follows the core valid bit on the cycle the result arrives.
+            if (pipeline_done)
                 result_ready <= 1'b1;
-            end
 
             if (launch) begin
                 loaded <= 3'b000;
-                running <= 1'b1;
-                result_ready <= 1'b0;
             end else begin
                 // START with missing operands leaves both the partial loads
                 // and any previous result available for the host.
@@ -85,9 +78,10 @@ module tt_um_rcpilot1604_cordic (
     );
 
     // During READ, ui_in[1:0] selects X low, X high, Y low or Y high.
-    // Readback is combinational and the bytes stay valid until another START.
-    assign uo_out = (ena && done && (command == READ)) ? result_byte : 8'b0;
-    assign uio_out = {2'b00, busy, done, 4'b0000};
+    // Read all four bytes before the next DONE replaces the result.
+    assign uo_out = (ena && (result_ready || pipeline_done) && (command == READ))
+                    ? result_byte : 8'b0;
+    assign uio_out = {2'b00, busy, pipeline_done, 4'b0000};
     assign uio_oe = 8'b0011_0000;
 
     wire _unused = &{uio_in[7:3], 1'b0};

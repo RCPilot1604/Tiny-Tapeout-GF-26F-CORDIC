@@ -6,6 +6,12 @@ both a bit-exact integer CORDIC model and an ideal trigonometric rotation.
 
 Reset is synchronous. Hold `rst_n` low across a rising edge of `clk`.
 
+You can repeat `LOAD_X`, `LOAD_Y`, `LOAD_Z`, and `START` on consecutive
+rising edges. `DONE` pulses for one cycle on each result, eight edges counting
+the accepted `START` edge as the first. `BUSY` indicates that a rotation is
+still in flight. Read all four bytes of the current result before the next
+`DONE` replaces it. The byte selectors need no clock edges.
+
 ## How to run
 
 From this directory, install the Python requirements and run the RTL suite with
