@@ -73,18 +73,18 @@ module tt_um_rcpilot1604_cordic (
 
     wire [7:0] result_byte;
     output_reader readback (
-        .result_x(result_x), .result_y(result_y), .result_z(result_z),
+        .result_x(result_x), .result_y(result_y),
         .select(ui_in[1:0]), .output_data(result_byte)
     );
 
-    // During READ, ui_in[1:0] selects X low, X high, Y low or Y high.
-    // Read all four bytes before the next DONE replaces the result.
+    // During READ, ui_in[1:0] selects a byte of {Y[11:0], X[11:0]}.
+    // Read all three bytes before the next DONE replaces the result.
     assign uo_out = (ena && (result_ready || pipeline_done) && (command == READ))
                     ? result_byte : 8'b0;
     assign uio_out = {2'b00, busy, pipeline_done, 4'b0000};
     assign uio_oe = 8'b0011_0000;
 
-    wire _unused = &{uio_in[7:3], 1'b0};
+    wire _unused = &{uio_in[7:3], result_z, 1'b0};
 endmodule
 
 `default_nettype wire

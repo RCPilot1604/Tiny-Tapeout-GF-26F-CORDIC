@@ -56,13 +56,13 @@ async def finish(dut):
     check_status(dut, DONE)
 
 
-async def read_result(dut, order=(0, 1, 2, 3)):
-    result_bytes = [0] * 4
+async def read_result(dut, order=(0, 1, 2)):
+    result_bytes = [0] * 3
     for selector in order:
         await command(dut, READ, selector, clock=False)
         result_bytes[selector] = int(dut.uo_out.value)
-    x_low, x_high, y_low, y_high = result_bytes
-    return signed(x_low | (x_high << 8), 16), signed(y_low | (y_high << 8), 16)
+    packed = int.from_bytes(result_bytes, "little")
+    return signed(packed, 12), signed(packed >> 12, 12)
 
 
 def expected_result(x, y, theta):
@@ -105,7 +105,9 @@ async def host_requires_fresh_operands_and_holds_result(dut):
     await command(dut, IDLE)
     check_status(dut, DONE)
     expected = expected_result(0, -64, 0)
-    assert await read_result(dut, (3, 0, 2, 1)) == expected
+    assert await read_result(dut, (2, 0, 1)) == expected
+    await command(dut, READ, 3, clock=False)
+    assert int(dut.uo_out.value) == 0
 
     # DONE falls on the next clock, and the result stays readable.
     for _ in range(2 * ITERATIONS):

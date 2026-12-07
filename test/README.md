@@ -9,8 +9,20 @@ Reset is synchronous. Hold `rst_n` low across a rising edge of `clk`.
 You can repeat `LOAD_X`, `LOAD_Y`, `LOAD_Z`, and `START` on consecutive
 rising edges. `DONE` pulses for one cycle on each result, eight edges counting
 the accepted `START` edge as the first. `BUSY` indicates that a rotation is
-still in flight. Read all four bytes of the current result before the next
+still in flight. Read all three bytes of the current result before the next
 `DONE` replaces it. The byte selectors need no clock edges.
+
+With `READ` asserted, use `ui_in[1:0]` to select a byte on `uo_out[7:0]`.
+
+| Selector | Result byte |
+| --- | --- |
+| `00` | `X[7:0]` |
+| `01` | `{Y[3:0], X[11:8]}` |
+| `10` | `Y[11:4]` |
+| `11` | `0` |
+
+Assemble the three bytes as a little-endian 24-bit word and sign-extend
+each 12-bit coordinate separately.
 
 ## How to run
 

@@ -66,7 +66,7 @@ module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
 
             always @(posedge clk) begin
                 // The final register holds its result across idle cycles so the
-                // host can read all four bytes. Earlier stages can free-run.
+                // host can read all three bytes. Earlier stages can free-run.
                 if ((i != STAGES - 1) || stage_valid[i]) begin
                     x <= next_x;
                     y <= next_y;
