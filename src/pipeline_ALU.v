@@ -4,13 +4,11 @@ module pipeline_alu #(parameter DATA_WIDTH = 12)(
     input [DATA_WIDTH-1:0] input_b,
     output reg [DATA_WIDTH-1:0] result
 );
-    always_comb begin
+    always @* begin
         if (select) begin
             result = input_a + input_b; // Addition operation
         end else begin
             result = input_a - input_b; // Subtraction operation
         end
-    end;
-endmodule;
-
-    
+    end
+endmodule

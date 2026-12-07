@@ -2,20 +2,19 @@ module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
     input clk,
     input rst,
     input start,
-    input [11:0] input_x,
-    input [11:0] input_y,
-    input [11:0] input_z,
-    output [11:0] result_x,
-    output [11:0] result_y,
-    output [11:0] result_z,
-    output reg done
+    input [DATA_WIDTH-1:0] input_x,
+    input [DATA_WIDTH-1:0] input_y,
+    input [DATA_WIDTH-1:0] input_z,
+    output [DATA_WIDTH-1:0] result_x,
+    output [DATA_WIDTH-1:0] result_y,
+    output [DATA_WIDTH-1:0] result_z,
+    output done
 );
-    // intermediate register stages for x, y, z
-    wire [11:0] stage_x [0:STAGES-1];
-    wire [11:0] stage_y [0:STAGES-1];
-    wire [11:0] stage_z [0:STAGES-1];
-    // control logic register stages (done signal)
-    wire [STAGES-1:0] stage_done;
+    // Index zero is the input. Each iteration advances to a new register.
+    wire signed [DATA_WIDTH-1:0] stage_x [0:STAGES];
+    wire signed [DATA_WIDTH-1:0] stage_y [0:STAGES];
+    wire signed [DATA_WIDTH-1:0] stage_z [0:STAGES];
+    wire [STAGES:0] stage_valid;
 
     function signed [11:0] arctan_lut;
         input [2:0] stage;
@@ -34,46 +33,63 @@ module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
         end
     endfunction
 
-    // Stage 0: Load inputs
     assign stage_x[0] = input_x;
     assign stage_y[0] = input_y;
     assign stage_z[0] = input_z;
-    // Stage 1 to STAGES-1: Perform CORDIC iterations
-    for (genvar i = 1; i < STAGES; i = i + 1) begin : pipeline_stages
-        always @(posedge clk or posedge rst) begin
-            stage_alu pipeline_alu_x (
-                .select(stage_z[i-1][DATA_WIDTH-1]), // Use the MSB of stage_z as the select signal (isNegative)
-                .input_a(stage_x[i-1]),
-                .input_b(stage_y[i-1]),
-                .result(stage_x[i])
+    assign stage_valid[0] = start;
+
+    genvar i;
+    generate
+        for (i = 0; i < STAGES; i = i + 1) begin : pipeline_stages
+            localparam [DATA_WIDTH-1:0] ANGLE = arctan_lut(i);
+            wire negative_z = stage_z[i][DATA_WIDTH-1];
+            // These signed, constant shifts implement multiplication by 2**(-i).
+            wire signed [DATA_WIDTH-1:0] x_shift = $signed(stage_x[i]) >>> i;
+            wire signed [DATA_WIDTH-1:0] y_shift = $signed(stage_y[i]) >>> i;
+            wire [DATA_WIDTH-1:0] next_x, next_y, next_z;
+            reg [DATA_WIDTH-1:0] x, y, z;
+            reg valid;
+
+            pipeline_alu #(.DATA_WIDTH(DATA_WIDTH)) alu_x (
+                .select(negative_z), .input_a(stage_x[i]),
+                .input_b(y_shift), .result(next_x)
             );
-            stage_alu pipeline_alu_y (
-                .select(~stage_z[i-1][DATA_WIDTH-1]), // Use the inverted MSB of stage_z as the select signal (isNegative)
-                .input_a(stage_y[i-1]),
-                .input_b(stage_x[i-1]),
-                .result(stage_y[i])
+            pipeline_alu #(.DATA_WIDTH(DATA_WIDTH)) alu_y (
+                .select(~negative_z), .input_a(stage_y[i]),
+                .input_b(x_shift), .result(next_y)
             );
-            stage_alu pipeline_alu_z (
-                .select(stage_z[i-1][DATA_WIDTH-1]), // Use the MSB of stage_z as the select signal (isNegative)
-                .input_a(stage_z[i-1]),
-                .input_b(arctan_lut(i-1)), // Use the arctan LUT for the  previous stage
-                .result(stage_z[i])
+            pipeline_alu #(.DATA_WIDTH(DATA_WIDTH)) alu_z (
+                .select(negative_z), .input_a(stage_z[i]),
+                .input_b(ANGLE), .result(next_z)
             );
-        end
-    end
-    // stages done signal
-    assign stage_done[0] = start;
-    for (genvar i = 1; i < STAGES; i = i + 1) begin : done_stages
-        always @(posedge clk or posedge rst) begin
-            if (rst) begin
-                stage_done[i] <= 1'b0;
-            end else begin
-                stage_done[i] <= stage_done[i-1];
+
+            always @(posedge clk) begin
+                // The final register holds its result across idle cycles so the
+                // host can read all four bytes. Earlier stages can free-run.
+                if ((i != STAGES - 1) || stage_valid[i]) begin
+                    x <= next_x;
+                    y <= next_y;
+                    z <= next_z;
+                end
             end
+
+            // Reset validity. Data in an invalid stage is ignored.
+            always @(posedge clk or posedge rst) begin
+                if (rst)
+                    valid <= 1'b0;
+                else
+                    valid <= stage_valid[i];
+            end
+
+            assign stage_x[i+1] = x;
+            assign stage_y[i+1] = y;
+            assign stage_z[i+1] = z;
+            assign stage_valid[i+1] = valid;
         end
-    end
-    // Finally, assign the results to the output registers
-    assign result_x = stage_x[STAGES-1];
-    assign result_y = stage_y[STAGES-1];
-    assign result_z = stage_z[STAGES-1];
+    endgenerate
+
+    assign result_x = stage_x[STAGES];
+    assign result_y = stage_y[STAGES];
+    assign result_z = stage_z[STAGES];
+    assign done = stage_valid[STAGES];
 endmodule
