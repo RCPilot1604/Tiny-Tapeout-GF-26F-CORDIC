@@ -48,7 +48,7 @@ async def load(dut, x, y, theta):
 
 
 async def finish(dut):
-    # START was the first pipeline edge. The next seven advance the result.
+    # START was the first pipeline edge.
     for _ in range(ITERATIONS - 2):
         await command(dut, IDLE)
         check_status(dut, BUSY)
@@ -96,7 +96,7 @@ async def host_requires_fresh_operands_and_holds_result(dut):
     check_status(dut, BUSY)
 
     # These commands clock the pipeline during a running transaction.
-    for opcode in (IDLE, START, IDLE, 6, 7, IDLE):
+    for opcode in (IDLE, START, IDLE, 6, 7):
         await command(dut, opcode, 63)
         check_status(dut, BUSY)
     await command(dut, IDLE)
