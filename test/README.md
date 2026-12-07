@@ -1,19 +1,18 @@
-# Sample testbench for a Tiny Tapeout project
+# CORDIC simulation
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
-
-## Setting up
-
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
+The cocotb suite exercises the Tiny Tapeout pin protocol and uses a second RTL
+harness to test the parser and pipeline directly. Results are checked against
+both a bit-exact integer CORDIC model and an ideal trigonometric rotation.
 
 ## How to run
 
-To run the RTL simulation:
+From this directory, install the Python requirements and run the RTL suite with
+Icarus Verilog:
 
 ```sh
-make -B
+python -m pip install -r requirements.txt
+make
+python -m cocotb_tools.check_results results.xml
 ```
 
 To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
@@ -22,6 +21,7 @@ Then run:
 
 ```sh
 make -B GATES=yes
+python -m cocotb_tools.check_results results.xml
 ```
 
 If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
