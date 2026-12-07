@@ -98,7 +98,7 @@ async def host_requires_fresh_operands_and_holds_result(dut):
     check_status(dut, BUSY)
 
     # These commands clock the pipeline during a running transaction.
-    for opcode in (LOAD_X, LOAD_Y, LOAD_ANGLE, START, READ, 6):
+    for opcode in (IDLE, START, READ, 6, 7, IDLE):
         await command(dut, opcode, 63)
         check_status(dut, BUSY)
         assert int(dut.uo_out.value) == 0
@@ -127,6 +127,36 @@ async def host_requires_fresh_operands_and_holds_result(dut):
     assert int(dut.uo_out.value) == 0
     await finish(dut)
     assert await read_result(dut) == expected_result(-64, 64, -128)
+
+
+@cocotb.test()
+async def host_preloads_the_next_vector_while_busy(dut):
+    await reset(dut)
+    first = (64, 11, 64)
+    second = (-41, -64, -128)
+    await load(dut, *first)
+    await command(dut, START)
+    check_status(dut, BUSY)
+
+    for opcode, value in zip((LOAD_X, LOAD_Y, LOAD_ANGLE), second):
+        await command(dut, opcode, value)
+        check_status(dut, BUSY)
+
+    # An early START neither launches nor consumes the staged operands.
+    await command(dut, START)
+    check_status(dut, BUSY)
+    for _ in range(ITERATIONS - 6):
+        await command(dut, IDLE)
+        check_status(dut, BUSY)
+    await command(dut, IDLE)
+    check_status(dut, DONE)
+    assert await read_result(dut) == expected_result(*first)
+
+    # Readback uses no clocks. Launch on the very next rising edge.
+    await command(dut, START)
+    check_status(dut, BUSY)
+    await finish(dut)
+    assert await read_result(dut) == expected_result(*second)
 
 
 @cocotb.test()

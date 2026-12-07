@@ -22,14 +22,13 @@ module tt_um_rcpilot1604_cordic (
     reg running;
     reg result_ready;
 
-    // The core can accept a vector each clock. The byte-oriented host
-    // interface keeps one transaction in flight and one readable result.
+    // Stage the next operands while the core works on the last START.
+    // Limit launches to one in-flight result for the single readback slot.
     wire busy = running && !pipeline_done;
     wire done = result_ready || pipeline_done;
-    wire accept_command = ena && !busy;
-    wire [1:0] operand_load = accept_command ? decoded_load : 2'b00;
+    wire [1:0] operand_load = ena ? decoded_load : 2'b00;
     reg [2:0] loaded;
-    wire launch = accept_command && start_command && (&loaded);
+    wire launch = ena && !busy && start_command && (&loaded);
 
     controller command_decoder (
         .control_in(command), .parser_select(decoded_load), .start(start_command)
