@@ -1,7 +1,7 @@
 import math
 
 
-ITERATIONS = 8
+ITERATIONS = 7
 ANGLE_COUNTS_PER_TURN = 8192
 COORDINATE_SCALE = 512
 GAIN = math.prod(math.hypot(1, 2.0**-i) for i in range(ITERATIONS))

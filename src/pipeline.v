@@ -1,4 +1,4 @@
-module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
+module pipeline #(parameter STAGES = 7, parameter DATA_WIDTH = 12)(
     input clk,
     input rst,
     input start,

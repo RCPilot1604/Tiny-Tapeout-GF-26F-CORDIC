@@ -3,7 +3,7 @@ project:
   title:        "Simple CORDIC Vector Rotator"      # Project title
   author:       "Ethan Chua"      # Your name
   discord:      "ethan.chua1604"      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Eight-stage fixed-point vector rotation with parallel byte I/O"
+  description:  "Seven-stage fixed-point vector rotation with parallel byte I/O"
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     0       # Clock frequency in Hz (or 0 if not applicable)
 

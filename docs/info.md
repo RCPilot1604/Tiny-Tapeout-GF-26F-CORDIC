@@ -22,8 +22,8 @@ internal precision.
 
 ### Rotation pipeline
 
-Eight registered stages rotate the vector through progressively smaller
-angles. For stage `i` from 0 through 7, `d` is +1 when the residual angle
+Seven registered stages rotate the vector through progressively smaller
+angles. For stage `i` from 0 through 6, `d` is +1 when the residual angle
 `z` is zero or positive and -1 when it is negative. Each stage uses the
 previous stage's X and Y values and a precomputed angle constant.
 
@@ -37,8 +37,8 @@ Here `>>>` is an arithmetic right shift. The hardware implements the two
 directions with addition and subtraction. It exposes the final X and Y and
 keeps the residual angle internal.
 
-The eight stages multiply the vector magnitude by approximately 1.646744.
-After decoding each output coordinate, multiply it by 0.607259 to compensate
+The seven stages multiply the vector magnitude by approximately 1.646693.
+After decoding each output coordinate, multiply it by 0.607278 to compensate
 for the gain. Results still include finite-iteration and fixed-point error.
 The datapath wraps on 12-bit overflow. The full input code range can produce
 coordinates outside the output range after gain, so use inputs with enough
@@ -84,8 +84,8 @@ and encode the remaining angle in the supported range.
 2. Place each operand byte on `ui_in[7:0]` with its load command and clock
    one rising edge per operand. The three loads can occur in any order. Then
    clock `START` on a separate rising edge.
-3. Advance seven more rising edges after the accepted `START`. `DONE`
-   goes high on the eighth rising edge counting `START` as the first.
+3. Advance six more rising edges after the accepted `START`. `DONE`
+   goes high on the seventh rising edge counting `START` as the first.
    The host can load the next operands and launch while `BUSY` is high.
    Repeating the three loads and `START` on consecutive edges launches
    one rotation every four clocks. `DONE` and `BUSY` can both be high
@@ -107,10 +107,10 @@ Sign-extend its low 12 bits for X and its high 12 bits for Y, then divide
 each signed code by 512 to get the raw coordinate.
 
 For a 45° rotation of `(1, 0)`, load `X = 0x40`, `Y = 0x00` and
-`Z = 0x40`. After `DONE`, selectors 0, 1 and 2 should return `0x58`,
-`0x02` and `0x25`, giving signed codes X = 600 and Y = 592. Dividing
+`Z = 0x40`. After `DONE`, selectors 0, 1 and 2 should return `0x5C`,
+`0xC2` and `0x24`, giving signed codes X = 604 and Y = 588. Dividing
 each code by 512 and applying the gain correction gives approximately
-`(0.712, 0.702)`.
+`(0.716, 0.697)`.
 
 ### RTL simulation
 
