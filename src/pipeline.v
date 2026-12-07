@@ -33,17 +33,18 @@ module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
             endcase
         end
     endfunction
-
+    // First stage is directly assigned (combinationally) the inputs. The remaining stages are registered.
+    // This means stage_?[0] will not be elaborated to a register, but stage_?[1] through stage_?[STAGES] will be.
     assign stage_x[0] = input_x;
     assign stage_y[0] = input_y;
     assign stage_z[0] = input_z;
-    assign stage_valid[0] = start;
+    assign stage_valid[0] = start; //this is our done flag that propagates through the pipeline
 
     genvar i;
     generate
         for (i = 0; i < STAGES; i = i + 1) begin : pipeline_stages
             localparam [DATA_WIDTH-1:0] ANGLE = arctan_lut(i);
-            wire negative_z = stage_z[i][DATA_WIDTH-1];
+            wire negative_z = stage_z[i][DATA_WIDTH-1]; // bit to denote if the angle is negative
             // These signed, constant shifts implement multiplication by 2**(-i).
             wire signed [DATA_WIDTH-1:0] x_shift = $signed(stage_x[i]) >>> i;
             wire signed [DATA_WIDTH-1:0] y_shift = $signed(stage_y[i]) >>> i;
@@ -52,16 +53,22 @@ module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
             reg valid;
 
             pipeline_alu #(.DATA_WIDTH(DATA_WIDTH)) alu_x (
-                .select(negative_z), .input_a(stage_x[i]),
-                .input_b(y_shift), .result(next_x)
+                .select(negative_z),
+                .input_a(stage_x[i]),
+                .input_b(y_shift),
+                .result(next_x)
             );
             pipeline_alu #(.DATA_WIDTH(DATA_WIDTH)) alu_y (
-                .select(~negative_z), .input_a(stage_y[i]),
-                .input_b(x_shift), .result(next_y)
+                .select(~negative_z),
+                .input_a(stage_y[i]),
+                .input_b(x_shift),
+                .result(next_y)
             );
             pipeline_alu #(.DATA_WIDTH(DATA_WIDTH)) alu_z (
-                .select(negative_z), .input_a(stage_z[i]),
-                .input_b(ANGLE), .result(next_z)
+                .select(negative_z),
+                .input_a(stage_z[i]),
+                .input_b(ANGLE),
+                .result(next_z)
             );
 
             always @(posedge clk) begin
