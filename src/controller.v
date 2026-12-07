@@ -4,6 +4,8 @@ module controller #(parameter DATA_WIDTH = 12)(
     output [1:0] parser_select, // 2 bit signal to select which input to parse (01 - X, 10 - Y, 11 - Z)
     output start
 );
-    assign parser_select = control_in[1:0]; // Use the lower 2 bits of control_in to select the parser input
-    assign start = (control_in == 3'b100) ? 1'b1 : 1'b0; // Start signal is high when control_in is 100 (START)
+    // Only LOAD_X, LOAD_Y and LOAD_Z may write the parser. In particular,
+    // READ (101) has the same low bits as LOAD_X (001).
+    assign parser_select = control_in[2] ? 2'b00 : control_in[1:0];
+    assign start = (control_in == 3'b100);
 endmodule
