@@ -136,6 +136,9 @@ async def reset_flushes_in_flight_rotation_and_enable_gates_commands(dut):
     await command(dut, START)
     check_status(dut, BUSY)
     await command(dut, IDLE)
+    dut.rst_n.value = 0
+    await command(dut, IDLE, clock=False)
+    check_status(dut, BUSY)
     await reset(dut)
     for _ in range(2 * ITERATIONS):
         await command(dut, IDLE)
@@ -163,7 +166,15 @@ async def reset_flushes_in_flight_rotation_and_enable_gates_commands(dut):
     await command(dut, READ, 0, clock=False)
     assert int(dut.uo_out.value) == 0
     dut.ena.value = 1
-    assert await read_result(dut) == expected_result(-64, 64, -128)
+    expected = expected_result(-64, 64, -128)
+    assert await read_result(dut) == expected
+
+    # The core has just produced its valid pulse. It and the result must
+    # survive reset assertion with the clock stopped.
+    dut.rst_n.value = 0
+    await command(dut, READ, clock=False)
+    check_status(dut, DONE)
+    assert await read_result(dut) == expected
     await reset(dut)
     await command(dut, READ, 0, clock=False)
     assert int(dut.uo_out.value) == 0

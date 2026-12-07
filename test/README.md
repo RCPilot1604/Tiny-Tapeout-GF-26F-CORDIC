@@ -4,6 +4,8 @@ The cocotb suite exercises the Tiny Tapeout pin protocol and uses a second RTL
 harness to test the parser and pipeline directly. Results are checked against
 both a bit-exact integer CORDIC model and an ideal trigonometric rotation.
 
+Reset is synchronous. Hold `rst_n` low across a rising edge of `clk`.
+
 ## How to run
 
 From this directory, install the Python requirements and run the RTL suite with

@@ -53,6 +53,9 @@ async def parser_converts_every_byte_and_preserves_unselected_registers(dut):
     core.data_in.value = 0xAA
     await tick(core)
     assert parser_outputs(core) == tuple(expected)
+    core.rst.value = 1
+    await Timer(5, unit="ns")
+    assert parser_outputs(core) == tuple(expected)
     await reset_core(core)
     assert parser_outputs(core) == (0, 0, 0)
 

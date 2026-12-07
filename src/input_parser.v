@@ -25,7 +25,7 @@ module input_parser #(parameter INPUT_WIDTH = 8, parameter OUTPUT_WIDTH = 12)(
 
     // Each load updates one operand. Holding the other two registers lets
     // the host assemble a complete vector and angle over three bus cycles.
-    always @(posedge clk or posedge rst) begin
+    always @(posedge clk) begin
         if (rst) begin
             parsed_x <= 0;
             parsed_y <= 0;

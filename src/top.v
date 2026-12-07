@@ -49,7 +49,7 @@ module tt_um_rcpilot1604_cordic (
         .done(pipeline_done)
     );
 
-    always @(posedge clk or posedge reset) begin
+    always @(posedge clk) begin
         if (reset) begin
             loaded <= 3'b000;
             running <= 1'b0;

@@ -74,7 +74,7 @@ module pipeline #(parameter STAGES = 8, parameter DATA_WIDTH = 12)(
             end
 
             // Reset validity. Data in an invalid stage is ignored.
-            always @(posedge clk or posedge rst) begin
+            always @(posedge clk) begin
                 if (rst)
                     valid <= 1'b0;
                 else
