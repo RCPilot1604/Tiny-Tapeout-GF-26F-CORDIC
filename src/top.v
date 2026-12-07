@@ -12,8 +12,6 @@ module tt_um_rcpilot1604_cordic (
     input  wire       clk,
     input  wire       rst_n
 );
-    localparam [2:0] READ = 3'b101;
-
     wire reset = ~rst_n;
     wire [2:0] command = uio_in[2:0];
     wire [1:0] decoded_load;
@@ -70,9 +68,9 @@ module tt_um_rcpilot1604_cordic (
         .select(ui_in[1:0]), .output_data(result_byte)
     );
 
-    // During READ, ui_in[1:0] selects a byte of {Y[11:0], X[11:0]}.
+    // ui_in[1:0] continuously selects a byte of {Y[11:0], X[11:0]}.
     // Read after DONE and finish all three bytes before the next result.
-    assign uo_out = (ena && (command == READ)) ? result_byte : 8'b0;
+    assign uo_out = result_byte;
     assign uio_out = {2'b00, busy, pipeline_done, 4'b0000};
     assign uio_oe = 8'b0011_0000;
 

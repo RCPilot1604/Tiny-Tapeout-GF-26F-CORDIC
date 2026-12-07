@@ -13,7 +13,8 @@ still in flight. Read all three bytes of the current result before the next
 `DONE` replaces it. The byte selectors need no clock edges.
 Ignore readback until the first `DONE` after reset.
 
-With `READ` asserted, use `ui_in[1:0]` to select a byte on `uo_out[7:0]`.
+After `DONE`, use `ui_in[1:0]` to select a byte on `uo_out[7:0]`.
+The selector works combinationally with the command set to `IDLE`.
 
 | Selector | Result byte |
 | --- | --- |
